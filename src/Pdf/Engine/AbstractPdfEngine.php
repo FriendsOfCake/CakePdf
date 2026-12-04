@@ -58,13 +58,13 @@ abstract class AbstractPdfEngine
      * @return array{stdout: string, stderr: string, return: int}
      * @throws \Cake\Core\Exception\CakeException When the process cannot be started
      */
-    protected function _runProcess(string $cmd, string $input, ?string $cwd = null, string $name = 'command'): array
+    protected function runProcess(string $cmd, string $input, ?string $cwd = null, string $name = 'command'): array
     {
         if (PHP_OS_FAMILY === 'Windows') {
-            return $this->_runProcessWithFiles($cmd, $input, $cwd, $name);
+            return $this->runProcessWithFiles($cmd, $input, $cwd, $name);
         }
 
-        return $this->_runProcessWithPipes($cmd, $input, $cwd, $name);
+        return $this->runProcessWithPipes($cmd, $input, $cwd, $name);
     }
 
     /**
@@ -77,7 +77,7 @@ abstract class AbstractPdfEngine
      * @return array{stdout: string, stderr: string, return: int}
      * @throws \Cake\Core\Exception\CakeException When the process cannot be started
      */
-    protected function _runProcessWithPipes(string $cmd, string $input, ?string $cwd, string $name): array
+    protected function runProcessWithPipes(string $cmd, string $input, ?string $cwd, string $name): array
     {
         $proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $cwd);
         if ($proc === false) {
@@ -152,7 +152,7 @@ abstract class AbstractPdfEngine
      * @return array{stdout: string, stderr: string, return: int}
      * @throws \Cake\Core\Exception\CakeException When the process cannot be started
      */
-    protected function _runProcessWithFiles(string $cmd, string $input, ?string $cwd, string $name): array
+    protected function runProcessWithFiles(string $cmd, string $input, ?string $cwd, string $name): array
     {
         $files = [1 => tempnam(sys_get_temp_dir(), 'cakepdf'), 2 => tempnam(sys_get_temp_dir(), 'cakepdf')];
         if ($files[1] === false || $files[2] === false) {

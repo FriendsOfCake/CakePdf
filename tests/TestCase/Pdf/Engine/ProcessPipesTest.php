@@ -114,8 +114,8 @@ class ProcessPipesTest extends TestCase
     public static function runnerProvider(): array
     {
         return [
-            'pipes' => ['_runProcessWithPipes'],
-            'files (Windows)' => ['_runProcessWithFiles'],
+            'pipes' => ['runProcessWithPipes'],
+            'files (Windows)' => ['runProcessWithFiles'],
         ];
     }
 

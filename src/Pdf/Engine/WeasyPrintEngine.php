@@ -73,7 +73,7 @@ class WeasyPrintEngine extends AbstractPdfEngine
      */
     protected function _exec(string $cmd, string $input): array
     {
-        return $this->_runProcess($cmd, $input, $this->getConfig('cwd'), 'weasyprint');
+        return $this->runProcess($cmd, $input, $this->getConfig('cwd'), 'weasyprint');
     }
 
     /**

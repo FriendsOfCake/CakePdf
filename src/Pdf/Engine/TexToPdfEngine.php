@@ -99,7 +99,7 @@ class TexToPdfEngine extends AbstractPdfEngine
     {
         $cmd .= ' ' . $input;
 
-        return $this->_runProcess($cmd, $input, null, 'latexpdf');
+        return $this->runProcess($cmd, $input, null, 'latexpdf');
     }
 
     /**
