@@ -40,7 +40,7 @@ class ProcessPipesTest extends TestCase
     public function testLargeStderrDoesNotDeadlock(string $class): void
     {
         $engine = new $class(new CakePdf([]));
-        $command = escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg(
+        $command = $this->phpCommand(
             'fwrite(STDERR, str_repeat("warning\n", 30000)); echo "out:" . stream_get_contents(STDIN);',
         );
 
@@ -73,7 +73,7 @@ class ProcessPipesTest extends TestCase
     {
         $engine = new $class(new CakePdf([]));
         $input = str_repeat('<p>html</p>', 50000);
-        $command = escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg(
+        $command = $this->phpCommand(
             '$in = stream_get_contents(STDIN); fwrite(STDERR, "done"); echo strlen($in), ":", str_repeat("x", 300000);',
         );
 
@@ -96,7 +96,7 @@ class ProcessPipesTest extends TestCase
     {
         $engine = new $class(new CakePdf([]));
         $input = str_repeat('<p>html</p>', 50000);
-        $command = escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg(
+        $command = $this->phpCommand(
             'echo str_repeat("x", 300000); fwrite(STDERR, str_repeat("e", 300000));'
             . ' $in = stream_get_contents(STDIN); echo ":", strlen($in);',
         );
@@ -125,9 +125,13 @@ class ProcessPipesTest extends TestCase
     #[DataProvider('runnerProvider')]
     public function testRunner(string $runner): void
     {
+        if ($runner === 'runProcessWithPipes' && PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('stream_select() does not support process pipes on Windows');
+        }
+
         $engine = new WeasyPrintEngine(new CakePdf([]));
         $input = str_repeat('<p>html</p>', 50000);
-        $command = escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg(
+        $command = $this->phpCommand(
             'echo str_repeat("x", 300000); fwrite(STDERR, str_repeat("e", 300000));'
             . ' $in = stream_get_contents(STDIN); echo ":", strlen($in); exit(3);',
         );
@@ -152,13 +156,46 @@ class ProcessPipesTest extends TestCase
     public function testExitCode(string $class): void
     {
         $engine = new $class(new CakePdf([]));
-        $command = escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg('fwrite(STDERR, "failed"); exit(3);');
+        $command = $this->phpCommand('fwrite(STDERR, "failed"); exit(3);');
 
         $result = $this->exec($engine, $command, 'input');
 
         $this->assertSame('', $result['stdout']);
         $this->assertSame('failed', $result['stderr']);
         $this->assertSame(3, $result['return']);
+    }
+
+    /**
+     * @var list<string>
+     */
+    protected array $scripts = [];
+
+    /**
+     * Remove the child scripts written by the test.
+     */
+    protected function tearDown(): void
+    {
+        foreach ($this->scripts as $script) {
+            unlink($script);
+        }
+        $this->scripts = [];
+
+        parent::tearDown();
+    }
+
+    /**
+     * Build a command running `$code` with the PHP binary.
+     *
+     * The code goes to a file rather than `php -r`, since `escapeshellarg()` on Windows turns double quotes into
+     * spaces.
+     */
+    protected function phpCommand(string $code): string
+    {
+        $script = (string)tempnam(sys_get_temp_dir(), 'cakepdf');
+        file_put_contents($script, '<?php ' . $code);
+        $this->scripts[] = $script;
+
+        return escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script);
     }
 
     /**
