@@ -62,6 +62,26 @@ jobs:
       env:
         CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
+  testsuite-windows:
+    runs-on: windows-2022
+    name: Windows - PHP 8.4
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+        extensions: mbstring, intl, gd
+        coverage: none
+
+    - name: Composer install
+      uses: ramsey/composer-install@v3
+
+    - name: Run PHPUnit
+      run: vendor/bin/phpunit --display-warnings --display-deprecations
+
   cs-stan:
     uses: cakephp/.github/.github/workflows/cs-stan.yml@5.x
     secrets: inherit
